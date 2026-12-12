@@ -1,0 +1,54 @@
+.cl-shell {
+  min-height: 100vh;
+  display: flex;
+  width: 100%;
+  background: var(--color-background, #f8fafc);
+  color: var(--color-text-primary, #0f172a);
+}
+
+.cl-workspace {
+  flex: 1;
+  min-width: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.cl-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background, #f8fafc);
+}
+
+.cl-main-inner {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cl-state-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background: var(--color-background, #f8fafc);
+}
+
+@media (max-width: 1024px) {
+  .cl-state-main {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .cl-state-main {
+    padding: 16px;
+  }
+}

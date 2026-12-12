@@ -1,247 +1,70 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-
-type User = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string | null;
-  role: "PATIENT" | "STAFF";
-  clinicId: string | null;
-};
-
-type Doctor = {
-  id: string;
-  name: string;
-  specialty: string;
-  qualification?: string | null;
-  bio?: string | null;
-  avgConsultMinutes: number;
-  isActive?: boolean;
-  schedules?: Schedule[];
-};
-
-type Schedule = {
-  id?: string;
-  dayOfWeek: number;
-  startTime: string;
-  endTime: string;
-  slotMinutes: number;
-  isActive: boolean;
-};
-
-type Clinic = {
-  id: string;
-  name: string;
-  description?: string | null;
-  address: string;
-  city: string;
-  phone: string;
-  email?: string | null;
-  specialties: string[];
-  openingTime: string;
-  closingTime: string;
-  isOpenNow?: boolean;
-  waitingCount?: number;
-  doctorCount?: number;
-  doctors?: Doctor[];
-  today?: { waiting: number; inConsultation: number; lastToken: number };
-};
-
-type Appointment = {
-  id: string;
-  dateTime: string;
-  day: string;
-  status: string;
-  reason?: string | null;
-  doctor: Pick<Doctor, "id" | "name" | "specialty">;
-  clinic: Pick<Clinic, "id" | "name" | "address" | "city">;
-  patient?: { id: string; name: string; phone: string | null };
-  queueEntries?: { id: string; status: string; tokenCode: string }[];
-};
-
-type QueueEntry = {
-  id: string;
-  tokenNumber: number;
-  tokenCode: string;
-  status: string;
-  type: "APPOINTMENT" | "WALK_IN";
-  patientName: string;
-  patientPhone: string | null;
-  doctorId: string;
-  doctorName: string;
-  specialty: string;
-  position: number;
-  estimatedWaitMinutes: number;
-  clinic?: Pick<Clinic, "id" | "name" | "address" | "city" | "phone"> | null;
-};
-
-type StaffOverview = {
-  day: string;
-  clinic: Clinic;
-  doctors: number;
-  appointments: Appointment[];
-  queue: { entries: QueueEntry[]; nowServing: QueueEntry[]; waiting: QueueEntry[] };
-  stats: Record<string, number | null>;
-};
-
-type AuthMode = "login" | "register";
-type View = "discover" | "visits" | "staff";
-
-async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    ...init,
-    credentials: "same-origin",
-    headers: {
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...init?.headers,
-    },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error ?? "Something went wrong. Please try again.");
-  }
-  return data as T;
-}
-
-function todayKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${`${now.getMonth() + 1}`.padStart(2, "0")}-${`${now.getDate()}`.padStart(2, "0")}`;
-}
-
-function formatDay(value: string) {
-  return new Date(`${value}T00:00:00`).toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function formatTime(value: string) {
-  return new Date(value).toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-function formatWait(minutes: number) {
-  if (minutes <= 0) return "Up next";
-  if (minutes < 60) return `About ${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const rest = minutes % 60;
-  return rest ? `About ${hours} hr ${rest} min` : `About ${hours} hr`;
-}
-
-function Icon({
-  name,
-  size = 20,
-}: {
-  name: "heart" | "search" | "pin" | "clock" | "arrow" | "close" | "calendar" | "user" | "check" | "plus" | "logout" | "menu" | "phone" | "spark";
-  size?: number;
-}) {
-  const paths: Record<typeof name, React.ReactNode> = {
-    heart: <><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" /></>,
-    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
-    pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
-    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
-    arrow: <><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></>,
-    close: <><path d="m18 6-12 12M6 6l12 12" /></>,
-    calendar: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 11h18" /></>,
-    user: <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
-    check: <><path d="m5 12 4 4L19 6" /></>,
-    plus: <><path d="M12 5v14M5 12h14" /></>,
-    logout: <><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></>,
-    menu: <><path d="M4 6h16M4 12h16M4 18h16" /></>,
-    phone: <><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.5 2.8a2 2 0 0 1-.6 1.9L7.7 9.7a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.9-.6l2.8.5a2 2 0 0 1 1.7 2.6Z" /></>,
-    spark: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z" /><path d="m19 14 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1 1-2.5Z" /></>,
-  };
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      {paths[name]}
-    </svg>
-  );
-}
-
-function StatusPill({ status }: { status: string }) {
-  const styles: Record<string, string> = {
-    ACTIVE: "status-active",
-    WAITING: "status-waiting",
-    IN_CONSULTATION: "status-active",
-    COMPLETED: "status-complete",
-    BOOKED: "status-booked",
-    CHECKED_IN: "status-active",
-    CANCELLED: "status-muted",
-    NO_SHOW: "status-muted",
-  };
-  const label = status === "ACTIVE" ? "Active" : status.toLowerCase().replaceAll("_", " ");
-  return <span className={`status-pill ${styles[status] ?? "status-muted"}`}>{label}</span>;
-}
-
-function Modal({
-  title,
-  onClose,
-  children,
-  wide = false,
-}: {
-  title: string;
-  onClose: () => void;
-  children: React.ReactNode;
-  wide?: boolean;
-}) {
-  useEffect(() => {
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
-
-  return (
-    <div className="modal-backdrop" onMouseDown={(event) => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <section className={`modal-card${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-heading">
-          <h2>{title}</h2>
-          <button className="icon-button" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button>
-        </div>
-        {children}
-      </section>
-    </div>
-  );
-}
+import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  api,
+  Appointment,
+  Clinic,
+  Doctor,
+  formatDateTime,
+  formatDay,
+  formatTime,
+  formatWait,
+  QueueEntry,
+  Schedule,
+  StaffOverview,
+  StaffTab,
+  todayKey,
+  User,
+} from "@/lib/careflow-client";
+import { useCareFlow } from "@/components/careflow-provider";
+import { Icon, Modal, StatusPill } from "@/components/careflow-ui";
 
 export default function CareFlowApp() {
-  const [user, setUser] = useState<User | null>(null);
-  const [view, setView] = useState<View>("discover");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const staffQueryTab = searchParams.get("tab");
+  const {
+    user,
+    view,
+    staffTab,
+    setStaffTab,
+    patientAppointments,
+    patientQueue,
+    activeQueue,
+    appointmentAction,
+    staffData,
+    staffDoctors,
+    staffDay,
+    setStaffDay,
+    refreshStaff,
+    runQueueAction,
+    working,
+    setNotice,
+    setError,
+  } = useCareFlow();
+
+  // Route staff users to /staff/dashboard or /staff/doctors unless explicitly viewing Clinic Information
+  useEffect(() => {
+    if (user?.role !== "STAFF") return;
+    if (staffQueryTab === "clinic") {
+      setStaffTab("clinic");
+      return;
+    }
+    if (staffQueryTab === "doctors") {
+      router.replace("/staff/doctors");
+      return;
+    }
+    router.replace("/staff/dashboard");
+  }, [user, staffQueryTab, setStaffTab, router]);
+
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [search, setSearch] = useState("");
   const [city, setCity] = useState("");
   const [loadingClinics, setLoadingClinics] = useState(true);
   const [clinicLoadError, setClinicLoadError] = useState("");
-  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
-  const [selectedClinic, setSelectedClinic] = useState<Clinic | null>(null);
-  const [patientAppointments, setPatientAppointments] = useState<Appointment[]>([]);
-  const [patientQueue, setPatientQueue] = useState<QueueEntry[]>([]);
-  const [staffData, setStaffData] = useState<StaffOverview | null>(null);
-  const [staffDoctors, setStaffDoctors] = useState<Doctor[]>([]);
-  const [staffDay, setStaffDay] = useState(todayKey());
-  const [staffTab, setStaffTab] = useState<"overview" | "queue" | "doctors" | "clinic">("overview");
-  const [notice, setNotice] = useState("");
-  const [error, setError] = useState("");
-  const [working, setWorking] = useState(false);
-  const [registerRole, setRegisterRole] = useState<"PATIENT" | "STAFF">("PATIENT");
 
   const refreshClinics = useCallback(async (term = search, town = city) => {
     setLoadingClinics(true);
@@ -259,298 +82,309 @@ export default function CareFlowApp() {
     }
   }, [search, city]);
 
-  const refreshPatient = useCallback(async () => {
-    const [appointments, queue] = await Promise.all([
-      api<{ appointments: Appointment[] }>("/api/appointments"),
-      api<{ entries: QueueEntry[] }>("/api/me/queue"),
-    ]);
-    setPatientAppointments(appointments.appointments);
-    setPatientQueue(queue.entries);
-  }, []);
-
-  const refreshStaff = useCallback(async (day = staffDay) => {
-    const [overview, doctors] = await Promise.all([
-      api<StaffOverview>(`/api/staff/overview?day=${day}`),
-      api<{ doctors: Doctor[] }>("/api/staff/doctors"),
-    ]);
-    setStaffData(overview);
-    setStaffDoctors(doctors.doctors);
-  }, [staffDay]);
-
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api<{ user: User | null }>("/api/auth/me"),
-      api<{ clinics: Clinic[] }>("/api/clinics"),
-    ]).then(([session, result]) => {
-      if (!active) return;
-      setUser(session.user);
-      setClinics(result.clinics);
-      setClinicLoadError("");
-      if (session.user?.role === "STAFF") setView("staff");
-    }).catch((reason: unknown) => {
-      if (active) setClinicLoadError(reason instanceof Error ? reason.message : "Could not connect to CareFlow.");
-    }).finally(() => {
-      if (active) setLoadingClinics(false);
-    });
-    return () => { active = false; };
+    api<{ clinics: Clinic[] }>("/api/clinics")
+      .then((result) => {
+        if (!active) return;
+        setClinics(result.clinics);
+        setClinicLoadError("");
+      })
+      .catch((reason: unknown) => {
+        if (active) setClinicLoadError(reason instanceof Error ? reason.message : "Could not connect to CareFlow.");
+      })
+      .finally(() => {
+        if (active) setLoadingClinics(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  useEffect(() => {
-    if (!user || user.role !== "PATIENT") return;
-    let interval: number | undefined;
-    const initial = window.setTimeout(() => {
-      refreshPatient().catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load your visits."));
-      interval = window.setInterval(() => {
-        refreshPatient().catch(() => undefined);
-      }, 20000);
-    }, 0);
-    return () => {
-      window.clearTimeout(initial);
-      if (interval !== undefined) window.clearInterval(interval);
-    };
-  }, [user, refreshPatient]);
-
-  useEffect(() => {
-    if (!user || user.role !== "STAFF") return;
-    let interval: number | undefined;
-    const initial = window.setTimeout(() => {
-      refreshStaff(staffDay).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load the clinic dashboard."));
-      interval = window.setInterval(() => {
-        refreshStaff(staffDay).catch(() => undefined);
-      }, 20000);
-    }, 0);
-    return () => {
-      window.clearTimeout(initial);
-      if (interval !== undefined) window.clearInterval(interval);
-    };
-  }, [user, staffDay, refreshStaff]);
-
-  const activeQueue = useMemo(
-    () => patientQueue.filter((entry) => ["WAITING", "IN_CONSULTATION"].includes(entry.status)),
-    [patientQueue],
-  );
-
-  async function submitAuth(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const mode = authMode ?? "login";
-    const payload: Record<string, string> = {
-      email: String(form.get("email") ?? ""),
-      password: String(form.get("password") ?? ""),
-    };
-    if (mode === "register") {
-      payload.name = String(form.get("name") ?? "");
-      payload.phone = String(form.get("phone") ?? "");
-      payload.role = String(form.get("role") ?? "PATIENT");
-      if (payload.role === "STAFF") {
-        payload.clinicName = String(form.get("clinicName") ?? "");
-        payload.clinicAddress = String(form.get("clinicAddress") ?? "");
-        payload.clinicCity = String(form.get("clinicCity") ?? "");
-        payload.clinicPhone = String(form.get("clinicPhone") ?? "");
-      }
-    }
-    setWorking(true);
-    setError("");
-    try {
-      const result = await api<{ user: User }>(`/api/auth/${mode === "login" ? "login" : "register"}`, {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      setUser(result.user);
-      setView(result.user.role === "STAFF" ? "staff" : "visits");
-      setAuthMode(null);
-      setNotice(`Welcome${result.user.name ? `, ${result.user.name.split(" ")[0]}` : ""}!`);
-      if (result.user.role === "PATIENT") await refreshPatient();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not sign in.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function signOut() {
-    await api("/api/auth/logout", { method: "POST" });
-    setUser(null);
-    setView("discover");
-    setPatientAppointments([]);
-    setPatientQueue([]);
-    setNotice("You have been signed out.");
-  }
-
-  async function openClinic(id: string) {
-    setSelectedClinic(null);
-    setError("");
-    try {
-      const result = await api<{ clinic: Clinic }>(`/api/clinics/${id}`);
-      setSelectedClinic(result.clinic);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not load clinic details.");
-    }
-  }
-
-  async function joinQueue(doctorId: string) {
-    if (!user) {
-      setSelectedClinic(null);
-      setAuthMode("login");
-      setNotice("Sign in to join a clinic queue.");
-      return;
-    }
-    setWorking(true);
-    setError("");
-    try {
-      const result = await api<{ entry: QueueEntry; position: number; estimatedWaitMinutes: number }>("/api/queue", {
-        method: "POST",
-        body: JSON.stringify({ doctorId }),
-      });
-      setSelectedClinic(null);
-      await refreshPatient();
-      setView("visits");
-      setNotice(`You’re checked in. Your token is ${result.entry.tokenCode}.`);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not join the queue.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function appointmentAction(id: string, action: "cancel" | "checkin") {
-    setWorking(true);
-    setError("");
-    try {
-      if (action === "checkin") {
-        const result = await api<{ entry: QueueEntry }>("/api/appointments/" + id + "/checkin", { method: "POST" });
-        setNotice(`Checked in. Your token is ${result.entry.tokenCode}.`);
-      } else {
-        await api(`/api/appointments/${id}`, { method: "PATCH", body: JSON.stringify({ action }) });
-        setNotice("Appointment cancelled.");
-      }
-      await refreshPatient();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not update appointment.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
-  async function runQueueAction(id: string, action: "START" | "COMPLETE" | "CANCEL" | "NO_SHOW") {
-    setWorking(true);
-    setError("");
-    try {
-      await api(`/api/queue/${id}`, { method: "PATCH", body: JSON.stringify({ action }) });
-      await refreshStaff();
-      setNotice(action === "START" ? "Patient marked in consultation." : `Queue token ${action.toLowerCase()}.`);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not update the queue.");
-    } finally {
-      setWorking(false);
-    }
-  }
-
   return (
-    <main className="app-shell">
-      <header className="site-header">
-        <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setView("discover"); }}>
-          <span className="brand-mark"><Icon name="heart" size={19} /></span>
-          <span>careflow<span className="brand-period">.</span></span>
-        </a>
-        <nav className="main-nav" aria-label="Main navigation">
-          <button className={view === "discover" ? "nav-link nav-link-active" : "nav-link"} onClick={() => setView("discover")}>Find care</button>
-          {user?.role === "PATIENT" && <button className={view === "visits" ? "nav-link nav-link-active" : "nav-link"} onClick={() => setView("visits")}>My visits</button>}
-          {user?.role === "STAFF" && <button className={view === "staff" ? "nav-link nav-link-active" : "nav-link"} onClick={() => setView("staff")}>Clinic dashboard</button>}
-        </nav>
-        <div className="header-account">
-          {user ? (
-            <>
-              <span className="account-name"><span className="avatar">{user.name.charAt(0).toUpperCase()}</span><span className="account-name-text">{user.name}</span></span>
-              <button className="button button-outline button-small" onClick={() => void signOut()}><Icon name="logout" size={16} /><span>Sign out</span></button>
-            </>
-          ) : (
-            <>
-              <button className="button button-text button-small" onClick={() => { setError(""); setAuthMode("login"); }}>Sign in</button>
-              <button className="button button-primary button-small" onClick={() => { setError(""); setAuthMode("register"); }}>Get started</button>
-            </>
-          )}
-        </div>
-      </header>
-
-      {error && <div className="feedback feedback-error" role="alert"><span>{error}</span><button aria-label="Dismiss error" onClick={() => setError("")}><Icon name="close" size={16} /></button></div>}
-      {notice && <div className="feedback feedback-success" role="status"><span>{notice}</span><button aria-label="Dismiss message" onClick={() => setNotice("")}><Icon name="close" size={16} /></button></div>}
-
+    <>
       {view === "discover" && (
         <>
-          <section className="hero">
-            <div className="hero-content">
-              <div className="eyebrow"><span className="eyebrow-dot" /> HEALTHCARE, ON YOUR TIME</div>
-              <h1>Good care.<br /><span>No guesswork.</span></h1>
-              <p className="hero-copy">Find trusted clinics, book a time that works, or join the queue before you arrive.</p>
-              <form className="search-panel" onSubmit={(event) => { event.preventDefault(); void refreshClinics(); }}>
-                <label className="search-field">
-                  <Icon name="search" size={19} />
-                  <span className="sr-only">Clinic or specialty</span>
-                  <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Clinic, doctor or specialty" />
-                </label>
-                <span className="search-divider" />
-                <label className="search-field search-location">
-                  <Icon name="pin" size={19} />
-                  <span className="sr-only">City</span>
-                  <input value={city} onChange={(event) => setCity(event.target.value)} placeholder="City" />
-                </label>
-                <button className="button button-primary search-button" type="submit"><span>Search clinics</span><Icon name="arrow" size={17} /></button>
+          {/* Functional Hero Section with Clinic Search */}
+          <section className="hero-section">
+            <div className="hero-container">
+              <div className="hero-badge">
+                <span className="hero-badge-dot" />
+                <span>Healthcare, simplified.</span>
+              </div>
+              <h1 className="hero-title">Find the right care, without the wait.</h1>
+              <p className="hero-description">
+                Find clinics, check doctor availability, book appointments, and manage your visits in one place.
+              </p>
+
+              {/* Primary Clinic Search Bar — connects to dedicated /find-care page */}
+              <form
+                className="hero-search-form"
+                role="search"
+                aria-label="Clinic search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const params = new URLSearchParams();
+                  if (search.trim()) params.set("q", search.trim());
+                  if (city.trim()) params.set("location", city.trim());
+                  router.push(params.size ? `/find-care?${params}` : "/find-care");
+                }}
+              >
+                <div className="hero-search-fields">
+                  <label className="hero-search-field">
+                    <span className="search-field-icon"><Icon name="search" size={20} /></span>
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                      placeholder="Clinic name or specialty (e.g. Pediatrics)"
+                      aria-label="Search by clinic or specialty"
+                    />
+                  </label>
+                  <div className="hero-search-divider" aria-hidden="true" />
+                  <label className="hero-search-field hero-search-location">
+                    <span className="search-field-icon"><Icon name="pin" size={20} /></span>
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(event) => setCity(event.target.value)}
+                      placeholder="City or location (e.g. Mumbai)"
+                      aria-label="Search by city or location"
+                    />
+                  </label>
+                </div>
+
+                <div className="hero-search-actions">
+                  {(search.trim() || city.trim()) && (
+                    <button
+                      type="button"
+                      className="button button-outline hero-search-reset"
+                      onClick={() => {
+                        setSearch("");
+                        setCity("");
+                      }}
+                      aria-label="Clear search filters"
+                    >
+                      <Icon name="close" size={16} />
+                      <span>Clear</span>
+                    </button>
+                  )}
+                  <button type="submit" className="button button-primary hero-search-submit">
+                    <Icon name="search" size={18} />
+                    <span>Find Care</span>
+                  </button>
+                </div>
               </form>
-              <div className="hero-proof"><span className="proof-check"><Icon name="check" size={13} /></span> Book appointments <span className="proof-separator">·</span> Join walk-in queues <span className="proof-separator">·</span> Track your turn</div>
+
+              {/* Trust & Process Guidance */}
+              <div className="hero-trust-list" aria-label="CareFlow advantages">
+                <span className="hero-trust-item"><Icon name="check" size={14} /> Trusted local clinics</span>
+                <span className="hero-trust-sep" aria-hidden="true">·</span>
+                <span className="hero-trust-item"><Icon name="check" size={14} /> Verified doctor hours</span>
+                <span className="hero-trust-sep" aria-hidden="true">·</span>
+                <span className="hero-trust-item"><Icon name="check" size={14} /> Live digital queue status</span>
+              </div>
             </div>
-            <div className="hero-art" aria-hidden="true">
-              <div className="art-glow" />
-              <div className="art-card art-card-main">
-                <div className="art-card-top"><span className="art-label">YOUR VISIT, IN FLOW</span><span className="art-live"><i /> LIVE</span></div>
-                <div className="art-doctor"><div className="doctor-avatar">✳</div><div><strong>Care, made simple.</strong><span>From booking to check-in</span></div></div>
-                <div className="art-steps">
-                  <div className="art-step art-step-done"><span><Icon name="check" size={13} /></span><div><strong>Appointment booked</strong><small>Today · 10:30 AM</small></div></div>
-                  <div className="art-step art-step-current"><span className="step-number">2</span><div><strong>Check in with your token</strong><small>Your place in line is saved</small></div></div>
-                  <div className="art-step"><span className="step-number">3</span><div><strong>See your doctor</strong><small>We’ll keep you in the loop</small></div></div>
+          </section>
+
+          {/* Clinic Discovery & Search Results */}
+          <section className="discovery-section" id="clinics" aria-labelledby="discovery-heading">
+            <div className="section-container">
+              <div className="discovery-header">
+                <div>
+                  <h2 id="discovery-heading" className="section-title">Find a clinic</h2>
+                  <p className="section-subtitle">Explore clinics and check available appointments.</p>
+                </div>
+                <div className="discovery-count">
+                  {loadingClinics ? (
+                    <span>Finding clinics…</span>
+                  ) : (
+                    <span>{clinics.length} {clinics.length === 1 ? "clinic" : "clinics"} available</span>
+                  )}
                 </div>
               </div>
-              <div className="floating-note"><span className="floating-icon"><Icon name="clock" size={17} /></span><span><strong>Less waiting,</strong><small>more peace of mind</small></span></div>
-              <span className="art-star star-one">✳</span><span className="art-star star-two">✳</span>
+
+              {loadingClinics ? (
+                <div className="state-card state-loading" role="status">
+                  <span className="spinner" aria-hidden="true" />
+                  <p>Searching verified clinics…</p>
+                </div>
+              ) : clinicLoadError ? (
+                <div className="state-card state-error" role="alert">
+                  <div className="state-icon"><Icon name="clock" size={24} /></div>
+                  <h3>Unable to load clinics</h3>
+                  <p>{clinicLoadError}</p>
+                  <button className="button button-outline" onClick={() => void refreshClinics("", "")}>
+                    Try again
+                  </button>
+                </div>
+              ) : clinics.length ? (
+                <div className="clinic-grid">
+                  {clinics.map((clinic) => (
+                    <article className="clinic-card" key={clinic.id} aria-label={clinic.name}>
+                      <div className="clinic-card-header">
+                        <div className="clinic-title-row">
+                          <h3 className="clinic-name">{clinic.name}</h3>
+                          <span className={`status-pill ${clinic.isOpenNow ? "status-active" : "status-muted"}`}>
+                            {clinic.isOpenNow ? "Open now" : "Closed now"}
+                          </span>
+                        </div>
+                        <p className="clinic-location">
+                          <Icon name="pin" size={16} />
+                          <span>{clinic.address}, {clinic.city}</span>
+                        </p>
+                      </div>
+
+                      <div className="clinic-card-body">
+                        <p className="clinic-description">
+                          {clinic.description || "Comprehensive outpatient care and consultation services."}
+                        </p>
+
+                        {clinic.specialties?.length > 0 && (
+                          <div className="clinic-specialties" aria-label="Specialties">
+                            {clinic.specialties.slice(0, 3).map((specialty) => (
+                              <span className="specialty-badge" key={specialty}>{specialty}</span>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="clinic-meta-grid">
+                          <div className="clinic-meta-item">
+                            <Icon name="user" size={16} />
+                            <span>{clinic.doctorCount ?? clinic.doctors?.length ?? 0} doctors</span>
+                          </div>
+                          <div className="clinic-meta-item">
+                            <Icon name="clock" size={16} />
+                            <span>{clinic.openingTime} – {clinic.closingTime}</span>
+                          </div>
+                          {typeof clinic.waitingCount === "number" && (
+                            <div className="clinic-meta-item">
+                              <Icon name="spark" size={16} />
+                              <span>{clinic.waitingCount} waiting today</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="clinic-card-footer">
+                        <Link
+                          href={`/clinics/${clinic.id}`}
+                          className="button button-primary clinic-book-button"
+                          onClick={() => {
+                            try {
+                              window.sessionStorage.removeItem("careflow:findCareReturn");
+                            } catch {
+                              // Ignore sessionStorage failures
+                            }
+                          }}
+                        >
+                          <span>View Clinic</span>
+                          <Icon name="arrow" size={16} />
+                        </Link>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="state-card state-empty">
+                  <div className="state-icon"><Icon name="search" size={24} /></div>
+                  <h3>No clinics available</h3>
+                  <p>There are currently no active clinics listed in the directory.</p>
+                </div>
+              )}
             </div>
           </section>
-          <section className="discovery-section" id="clinics">
-            <div className="section-heading">
-              <div><div className="eyebrow eyebrow-dark">CARE AROUND YOU</div><h2>Clinics ready to help</h2><p>Choose a clinic to see doctors, availability and today’s queue.</p></div>
-              <span className="result-count">{loadingClinics ? "Finding clinics…" : `${clinics.length} ${clinics.length === 1 ? "clinic" : "clinics"}`}</span>
-            </div>
-            {loadingClinics ? <div className="empty-state"><span className="spinner" /> Finding nearby clinics…</div> : clinicLoadError ? (
-              <div className="empty-state" role="alert"><span className="empty-icon"><Icon name="clock" size={22} /></span><h3>Clinics couldn’t load</h3><p>{clinicLoadError}</p><button className="button button-outline" onClick={() => void refreshClinics()}>Try again</button></div>
-            ) : clinics.length ? (
-              <div className="clinic-grid">
-                {clinics.map((clinic, index) => (
-                  <article className="clinic-card" key={clinic.id}>
-                    <div className={`clinic-card-art clinic-art-${index % 3}`}>
-                      <span className="clinic-monogram">{clinic.name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span>
-                      <span className={`open-badge${clinic.isOpenNow ? "" : " closed-badge"}`}><i />{clinic.isOpenNow ? "Open now" : "Closed now"}</span>
-                    </div>
-                    <div className="clinic-card-body">
-                      <div className="clinic-card-title"><h3>{clinic.name}</h3><span className="clinic-rating">✳ <small>CareFlow</small></span></div>
-                      <p className="clinic-address"><Icon name="pin" size={15} />{clinic.address}, {clinic.city}</p>
-                      <p className="clinic-description">{clinic.description || "A local clinic ready to help with your care."}</p>
-                      <div className="specialty-list">{clinic.specialties.slice(0, 3).map((tag) => <span className="specialty-tag" key={tag}>{tag}</span>)}</div>
-                      <div className="clinic-card-meta"><span><Icon name="user" size={15} />{clinic.doctorCount ?? clinic.doctors?.length ?? 0} doctors</span><span><Icon name="clock" size={15} />{clinic.waitingCount ?? 0} waiting today</span></div>
-                      <button className="button button-outline clinic-action" onClick={() => void openClinic(clinic.id)}>View clinic & availability <Icon name="arrow" size={16} /></button>
-                    </div>
-                  </article>
-                ))}
+
+          {/* Appointment and Walk-in Options */}
+          <section className="options-section" aria-labelledby="options-heading">
+            <div className="section-container">
+              <div className="section-header-center">
+                <div className="section-eyebrow">PATIENT CARE OPTIONS</div>
+                <h2 id="options-heading" className="section-title">Two simple ways to receive care</h2>
+                <p className="section-subtitle">Choose the visit method that best fits your schedule and urgency.</p>
               </div>
-            ) : (
-              <div className="empty-state"><span className="empty-icon"><Icon name="search" size={22} /></span><h3>No clinics found</h3><p>Try a different city or specialty, or clear your search.</p><button className="button button-outline" onClick={() => { setSearch(""); setCity(""); void refreshClinics("", ""); }}>Clear filters</button></div>
-            )}
+
+              <div className="options-grid">
+                <article className="option-card">
+                  <div className="option-icon-box">
+                    <Icon name="calendar" size={24} />
+                  </div>
+                  <h3 className="option-title">Book an appointment</h3>
+                  <p className="option-description">
+                    Choose a clinic, select an available doctor and book a convenient time.
+                  </p>
+                  <button
+                    className="button button-outline option-action"
+                    onClick={() => router.push("/find-care")}
+                  >
+                    <span>Find a clinic to book</span>
+                    <Icon name="arrow" size={16} />
+                  </button>
+                </article>
+
+                <article className="option-card">
+                  <div className="option-icon-box">
+                    <Icon name="clock" size={24} />
+                  </div>
+                  <h3 className="option-title">Join a walk-in queue</h3>
+                  <p className="option-description">
+                    Join an available clinic queue and track your token status.
+                  </p>
+                  <button
+                    className="button button-outline option-action"
+                    onClick={() => router.push("/find-care")}
+                  >
+                    <span>Explore walk-in clinics</span>
+                    <Icon name="arrow" size={16} />
+                  </button>
+                </article>
+              </div>
+            </div>
           </section>
-          <section className="how-section">
-            <div className="how-heading"><div className="eyebrow eyebrow-dark">A BETTER KIND OF WAIT</div><h2>Care that keeps moving.</h2><p>From finding a doctor to getting seen, everything stays in sync.</p></div>
-            <div className="how-grid">
-              <article><span className="how-icon"><Icon name="search" size={21} /></span><span className="how-number">01</span><h3>Find your fit</h3><p>Browse local clinics and see which doctors are available.</p></article>
-              <article><span className="how-icon"><Icon name="calendar" size={21} /></span><span className="how-number">02</span><h3>Book or walk in</h3><p>Reserve an appointment or join today’s queue digitally.</p></article>
-              <article><span className="how-icon"><Icon name="clock" size={21} /></span><span className="how-number">03</span><h3>Know your turn</h3><p>Track your token and estimated wait while life goes on.</p></article>
+
+          {/* A Concise Explanation of How CareFlow Works */}
+          <section className="how-section" aria-labelledby="how-heading">
+            <div className="section-container">
+              <div className="section-header-center">
+                <div className="section-eyebrow">HOW IT WORKS</div>
+                <h2 id="how-heading" className="section-title">Simple, transparent healthcare</h2>
+                <p className="section-subtitle">Navigate your clinic visits without guesswork in three clear steps.</p>
+              </div>
+
+              <div className="how-steps-grid">
+                <article className="how-step-card">
+                  <div className="how-step-header">
+                    <span className="how-step-icon"><Icon name="search" size={22} /></span>
+                    <span className="how-step-num">01</span>
+                  </div>
+                  <h3 className="how-step-title">Find a clinic</h3>
+                  <p className="how-step-text">
+                    Search trusted local clinics by specialty, clinic name, or city to review doctor schedules and opening hours.
+                  </p>
+                </article>
+
+                <article className="how-step-card">
+                  <div className="how-step-header">
+                    <span className="how-step-icon"><Icon name="calendar" size={22} /></span>
+                    <span className="how-step-num">02</span>
+                  </div>
+                  <h3 className="how-step-title">Book an appointment or join a queue</h3>
+                  <p className="how-step-text">
+                    Reserve a scheduled consultation slot with your doctor or check into the walk-in queue with a digital token.
+                  </p>
+                </article>
+
+                <article className="how-step-card">
+                  <div className="how-step-header">
+                    <span className="how-step-icon"><Icon name="user" size={22} /></span>
+                    <span className="how-step-num">03</span>
+                  </div>
+                  <h3 className="how-step-title">Manage your visit</h3>
+                  <p className="how-step-text">
+                    Follow live waiting updates in real time, check in upon arrival, and meet your doctor with peace of mind.
+                  </p>
+                </article>
+              </div>
             </div>
           </section>
         </>
@@ -564,10 +398,11 @@ export default function CareFlowApp() {
           activeQueue={activeQueue}
           onCancel={(id) => void appointmentAction(id, "cancel")}
           onCheckin={(id) => void appointmentAction(id, "checkin")}
-          onDiscover={() => setView("discover")}
+          onDiscover={() => router.push("/find-care")}
           busy={working}
         />
       )}
+
       {view === "staff" && user?.role === "STAFF" && (
         <StaffDashboard
           data={staffData}
@@ -583,68 +418,7 @@ export default function CareFlowApp() {
           onError={setError}
         />
       )}
-
-      <footer className="site-footer"><a className="brand footer-brand" href="#" onClick={(event) => { event.preventDefault(); setView("discover"); }}><span className="brand-mark"><Icon name="heart" size={16} /></span><span>careflow<span className="brand-period">.</span></span></a><span>Care that moves with you.</span><a href="mailto:hello@careflow.health">Need help? Get in touch</a></footer>
-
-      {authMode && (
-        <Modal title={authMode === "login" ? "Welcome back" : "Join CareFlow"} onClose={() => setAuthMode(null)}>
-          <p className="modal-intro">{authMode === "login" ? "Sign in to manage your visits and track your place in line." : "Create an account to book care and keep your visits together."}</p>
-          <form className="form-stack" onSubmit={(event) => void submitAuth(event)}>
-            {authMode === "register" && <label className="form-field"><span>Full name</span><input name="name" autoComplete="name" required minLength={2} placeholder="Your name" /></label>}
-            <label className="form-field"><span>Email address</span><input name="email" type="email" autoComplete="email" required placeholder="you@example.com" /></label>
-            {authMode === "register" && <label className="form-field"><span>Phone number <small>(optional)</small></span><input name="phone" type="tel" autoComplete="tel" placeholder="+91 98765 43210" /></label>}
-            <label className="form-field"><span>Password</span><input name="password" type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} required minLength={authMode === "register" ? 8 : 1} placeholder={authMode === "register" ? "At least 8 characters" : "Your password"} /></label>
-            {authMode === "register" && (
-              <>
-                <label className="form-field"><span>I’m joining as</span><select name="role" value={registerRole} onChange={(event) => setRegisterRole(event.target.value as "PATIENT" | "STAFF")}><option value="PATIENT">A patient</option><option value="STAFF">Clinic staff</option></select></label>
-                {registerRole === "STAFF" && <div className="clinic-signup-fields">
-                  <label className="form-field"><span>Clinic name</span><input name="clinicName" required /></label>
-                  <label className="form-field"><span>Street address</span><input name="clinicAddress" required /></label>
-                  <div className="form-row">
-                    <label className="form-field"><span>City</span><input name="clinicCity" required /></label>
-                    <label className="form-field"><span>Clinic phone</span><input name="clinicPhone" type="tel" required /></label>
-                  </div>
-                </div>}
-              </>
-            )}
-            {error && <p className="inline-error" role="alert">{error}</p>}
-            <button className="button button-primary button-full" disabled={working}>{working ? "Please wait…" : authMode === "login" ? "Sign in" : "Create account"} <Icon name="arrow" size={17} /></button>
-          </form>
-          <p className="auth-switch">{authMode === "login" ? "New to CareFlow?" : "Already have an account?"} <button onClick={() => { setError(""); setRegisterRole("PATIENT"); setAuthMode(authMode === "login" ? "register" : "login"); }}>{authMode === "login" ? "Create an account" : "Sign in"}</button></p>
-        </Modal>
-      )}
-
-      {selectedClinic && (
-        <ClinicModal
-          clinic={selectedClinic}
-          user={user}
-          busy={working}
-          onClose={() => setSelectedClinic(null)}
-          onQueue={(doctorId) => void joinQueue(doctorId)}
-          onBook={async (doctorId, date, time, reason) => {
-            if (!user) {
-              setSelectedClinic(null);
-              setAuthMode("login");
-              setNotice("Sign in to book an appointment.");
-              return;
-            }
-            setWorking(true);
-            setError("");
-            try {
-              await api("/api/appointments", { method: "POST", body: JSON.stringify({ doctorId, date, time, reason }) });
-              setSelectedClinic(null);
-              await refreshPatient();
-              setView("visits");
-              setNotice("Your appointment is booked.");
-            } catch (reasonError) {
-              setError(reasonError instanceof Error ? reasonError.message : "Could not book this appointment.");
-            } finally {
-              setWorking(false);
-            }
-          }}
-        />
-      )}
-    </main>
+    </>
   );
 }
 
@@ -723,10 +497,10 @@ function StaffDashboard({
   data: StaffOverview | null;
   doctors: Doctor[];
   day: string;
-  tab: "overview" | "queue" | "doctors" | "clinic";
+  tab: StaffTab;
   busy: boolean;
   onDay: (day: string) => void;
-  onTab: (tab: "overview" | "queue" | "doctors" | "clinic") => void;
+  onTab: (tab: StaffTab) => void;
   onAction: (id: string, action: "START" | "COMPLETE" | "CANCEL" | "NO_SHOW") => void;
   onRefresh: () => void;
   onNotice: (notice: string) => void;
@@ -741,7 +515,7 @@ function StaffDashboard({
   return (
     <section className="dashboard-page staff-page">
       <div className="dashboard-welcome staff-welcome"><div><div className="eyebrow eyebrow-dark">CLINIC OPERATIONS</div><h1>{data?.clinic.name ?? "Clinic dashboard"}<span className="welcome-dot">.</span></h1><p>Good care starts with a well-run day.</p></div><div className="staff-date-tools"><label className="date-picker"><Icon name="calendar" size={17} /><input type="date" value={day} onChange={(event) => onDay(event.target.value)} /></label><button className="button button-primary" onClick={() => setWalkInOpen(true)}><Icon name="plus" size={17} /> Add walk-in</button></div></div>
-      <div className="staff-tabs">{(["overview", "queue", "doctors", "clinic"] as const).map((item) => <button key={item} className={tab === item ? "staff-tab staff-tab-active" : "staff-tab"} onClick={() => onTab(item)}>{item === "overview" ? "Overview" : item === "queue" ? "Patient queue" : item === "doctors" ? "Doctors & hours" : "Clinic details"}</button>)}</div>
+      <div className="staff-tabs">{(["overview", "queue", "appointments", "doctors", "clinic"] as const).map((item) => <button key={item} className={tab === item ? "staff-tab staff-tab-active" : "staff-tab"} onClick={() => onTab(item)}>{item === "overview" ? "Overview" : item === "queue" ? "Patient queue" : item === "appointments" ? "Appointments" : item === "doctors" ? "Doctors & hours" : "Clinic details"}</button>)}</div>
       {!data ? <div className="empty-state"><span className="spinner" /> Loading clinic dashboard…</div> : <>
         {tab === "overview" && <>
           <div className="stats-grid">
@@ -752,10 +526,11 @@ function StaffDashboard({
           </div>
           <div className="staff-columns">
             <div className="dashboard-content-card staff-panel"><div className="dashboard-card-heading"><div><h2>Live patient queue</h2><p>{formatDay(day)}</p></div><button className="button button-text button-small" onClick={() => onTab("queue")}>View all <Icon name="arrow" size={15} /></button></div><QueueList entries={queueEntries.filter((entry) => ["WAITING", "IN_CONSULTATION"].includes(entry.status)).slice(0, 5)} busy={busy} onAction={onAction} /></div>
-            <div className="dashboard-content-card staff-panel"><div className="dashboard-card-heading"><div><h2>Appointments</h2><p>Booked and checked-in visits</p></div></div><AppointmentList appointments={data.appointments.slice(0, 5)} busy={busy} onCheckin={(id) => onActionForAppointment(id, data, onError, onNotice, onRefresh)} /></div>
+            <div className="dashboard-content-card staff-panel"><div className="dashboard-card-heading"><div><h2>Appointments</h2><p>Booked and checked-in visits</p></div><button className="button button-text button-small" onClick={() => onTab("appointments")}>View all <Icon name="arrow" size={15} /></button></div><AppointmentList appointments={data.appointments.slice(0, 5)} busy={busy} onCheckin={(id) => onActionForAppointment(id, data, onError, onNotice, onRefresh)} /></div>
           </div>
         </>}
         {tab === "queue" && <div className="dashboard-content-card"><div className="dashboard-card-heading"><div><h2>Patient queue</h2><p>{formatDay(day)} · {queueEntries.length} tokens issued</p></div><button className="button button-outline button-small" onClick={onRefresh}>Refresh</button></div><QueueList entries={queueEntries} busy={busy} onAction={onAction} /></div>}
+        {tab === "appointments" && <div className="dashboard-content-card"><div className="dashboard-card-heading"><div><h2>Appointments</h2><p>{formatDay(day)} · {data.appointments.length} booked and scheduled visits</p></div><button className="button button-outline button-small" onClick={onRefresh}>Refresh</button></div><AppointmentList appointments={data.appointments} busy={busy} onCheckin={(id) => onActionForAppointment(id, data, onError, onNotice, onRefresh)} /></div>}
         {tab === "doctors" && <div className="dashboard-content-card"><div className="dashboard-card-heading"><div><h2>Doctors & hours</h2><p>Manage your clinic’s doctors and weekly availability.</p></div><button className="button button-primary button-small" onClick={() => setDoctorModal("new")}><Icon name="plus" size={16} /> Add doctor</button></div>{doctors.length ? <div className="doctor-admin-list">{doctors.map((doctor) => <article className="doctor-admin-row" key={doctor.id}><div className="doctor-admin-avatar">{doctor.name.replace(/^Dr\.\s*/i, "").split(" ").map((word) => word[0]).slice(0, 2).join("")}</div><div className="doctor-admin-info"><div className="appointment-title"><h3>{doctor.name}</h3><StatusPill status={doctor.isActive === false ? "CANCELLED" : "ACTIVE"} /></div><p>{doctor.specialty} · {doctor.avgConsultMinutes} min appointments</p><p className="doctor-schedule-preview">{(doctor.schedules ?? []).filter((schedule) => schedule.isActive).length} availability blocks per week</p></div><button className="button button-outline button-small" onClick={() => setDoctorModal(doctor)}>Edit schedule</button></article>)}</div> : <div className="empty-state compact-empty"><h3>No doctors added</h3><p>Add a doctor to enable appointment booking and walk-in registration.</p></div>}</div>}
         {tab === "clinic" && <ClinicSettings clinic={data.clinic} onSaved={() => { onRefresh(); onNotice("Clinic details saved."); }} onError={onError} editing={clinicEditing} setEditing={setClinicEditing} saving={saving} setSaving={setSaving} />}
       </>}
@@ -885,42 +660,4 @@ function DoctorModal({ doctor, onClose, onError, onSaved }: { doctor: Doctor | n
   }
   const dayLabels = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   return <Modal title={doctor ? "Edit doctor & schedule" : "Add a doctor"} onClose={onClose} wide><form className="form-stack doctor-form" onSubmit={(event) => void submit(event)}><div className="form-row"><label className="form-field"><span>Doctor’s name</span><input name="name" defaultValue={doctor?.name} required minLength={2} placeholder="Dr. Asha Mehta" /></label><label className="form-field"><span>Specialty</span><input name="specialty" defaultValue={doctor?.specialty} required minLength={2} placeholder="General medicine" /></label></div><div className="form-row"><label className="form-field"><span>Qualifications <small>(optional)</small></span><input name="qualification" defaultValue={doctor?.qualification ?? ""} /></label><label className="form-field"><span>Average consultation (minutes)</span><input name="avgConsultMinutes" type="number" min={5} max={120} defaultValue={doctor?.avgConsultMinutes ?? 10} required /></label></div><label className="form-field"><span>About <small>(optional)</small></span><textarea name="bio" rows={2} defaultValue={doctor?.bio ?? ""} /></label><div className="schedule-editor"><div className="schedule-heading"><div><strong>Weekly availability</strong><span>Add one or more time blocks for each day.</span></div><button type="button" className="button button-outline button-small" onClick={() => setSchedules([...schedules, { dayOfWeek: 1, startTime: "09:00", endTime: "17:00", slotMinutes: 15, isActive: true }])}><Icon name="plus" size={15} /> Add hours</button></div>{schedules.length ? schedules.map((schedule, index) => <div className="schedule-row" key={`${schedule.dayOfWeek}-${index}`}><select aria-label="Schedule day" value={schedule.dayOfWeek} onChange={(event) => setSchedules(schedules.map((item, current) => current === index ? { ...item, dayOfWeek: Number(event.target.value) } : item))}>{dayLabels.map((label, dayIndex) => <option key={label} value={dayIndex}>{label}</option>)}</select><input aria-label="Start time" type="time" value={schedule.startTime} onChange={(event) => setSchedules(schedules.map((item, current) => current === index ? { ...item, startTime: event.target.value } : item))} /><span>to</span><input aria-label="End time" type="time" value={schedule.endTime} onChange={(event) => setSchedules(schedules.map((item, current) => current === index ? { ...item, endTime: event.target.value } : item))} /><select aria-label="Appointment duration" value={schedule.slotMinutes} onChange={(event) => setSchedules(schedules.map((item, current) => current === index ? { ...item, slotMinutes: Number(event.target.value) } : item))}><option value={10}>10 min</option><option value={15}>15 min</option><option value={20}>20 min</option><option value={30}>30 min</option><option value={45}>45 min</option><option value={60}>60 min</option></select><button type="button" className="icon-button remove-schedule" aria-label={`Remove ${dayLabels[schedule.dayOfWeek]} schedule`} onClick={() => setSchedules(schedules.filter((_, current) => current !== index))}><Icon name="close" size={17} /></button></div>) : <p className="no-schedules">No availability yet. Add hours when this doctor is ready to see patients.</p>}</div>{doctor && <label className="active-toggle"><input type="checkbox" name="isActive" defaultChecked={doctor.isActive !== false} /><span>Doctor is accepting appointments</span></label>}{!doctor && <input type="hidden" name="isActive" value="on" />}<button className="button button-primary form-submit" disabled={saving}>{saving ? "Saving…" : doctor ? "Save doctor & hours" : "Add doctor"} <Icon name="arrow" size={16} /></button></form></Modal>;
-}
-
-function ClinicModal({ clinic, user, busy, onClose, onQueue, onBook }: { clinic: Clinic; user: User | null; busy: boolean; onClose: () => void; onQueue: (doctorId: string) => void; onBook: (doctorId: string, date: string, time: string, reason: string) => Promise<void> }) {
-  const doctors = clinic.doctors ?? [];
-  const [doctorId, setDoctorId] = useState(doctors[0]?.id ?? "");
-  const [date, setDate] = useState(todayKey());
-  const [availability, setAvailability] = useState<{
-    key: string;
-    slots: { time: string; available: boolean }[];
-    error?: string;
-  } | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<{ key: string; time: string } | null>(null);
-  const [reason, setReason] = useState("");
-  const requestKey = `${doctorId}:${date}`;
-  const loading = Boolean(doctorId) && user?.role !== "STAFF" && availability?.key !== requestKey;
-  const slots = availability?.key === requestKey ? availability.slots : [];
-  const localError = availability?.key === requestKey ? availability.error : undefined;
-  const selectedTime = selectedSlot?.key === requestKey ? selectedSlot.time : "";
-
-  useEffect(() => {
-    if (!doctorId || user?.role === "STAFF") return;
-    let active = true;
-    api<{ slots: { time: string; available: boolean }[] }>(`/api/doctors/${doctorId}/availability?day=${date}`)
-      .then((result) => { if (active) setAvailability({ key: `${doctorId}:${date}`, slots: result.slots }); })
-      .catch((reason) => {
-        if (active) {
-          setAvailability({
-            key: `${doctorId}:${date}`,
-            slots: [],
-            error: reason instanceof Error ? reason.message : "Could not load availability.",
-          });
-        }
-      });
-    return () => { active = false; };
-  }, [doctorId, date, user?.role]);
-
-  const selectedDoctor = doctors.find((doctor) => doctor.id === doctorId);
-  return <Modal title={clinic.name} onClose={onClose} wide><div className="clinic-detail"><p className="clinic-detail-location"><Icon name="pin" size={15} />{clinic.address}, {clinic.city}<span>·</span><Icon name="clock" size={15} />{clinic.openingTime}–{clinic.closingTime}</p><p className="clinic-detail-description">{clinic.description}</p><div className="specialty-list">{clinic.specialties.map((specialty) => <span className="specialty-tag" key={specialty}>{specialty}</span>)}</div><div className="detail-queue-note"><span className="queue-progress-dot" />{clinic.today?.waiting ?? clinic.waitingCount ?? 0} patients waiting · {clinic.today?.inConsultation ?? 0} in consultation today</div></div><div className="doctor-booking-list">{doctors.length ? doctors.map((doctor) => <button className={`doctor-select-card${doctor.id === doctorId ? " doctor-selected" : ""}`} key={doctor.id} onClick={() => setDoctorId(doctor.id)}><span className="doctor-select-avatar">{doctor.name.replace(/^Dr\.\s*/i, "").split(" ").map((word) => word[0]).slice(0, 2).join("")}</span><span className="doctor-select-main"><strong>{doctor.name}</strong><span>{doctor.specialty}{doctor.qualification ? ` · ${doctor.qualification}` : ""}</span></span><span className="doctor-select-duration"><Icon name="clock" size={14} />{doctor.avgConsultMinutes} min</span><span className="radio-dot" /></button>) : <div className="empty-state compact-empty"><p>No doctors are listed at this clinic yet.</p></div>}</div>  {selectedDoctor && user?.role !== "STAFF" && <div className="booking-panel"><div className="booking-panel-heading"><div><h3>Book an appointment</h3><p>Choose a day and an available time.</p></div><label className="form-field booking-date"><span>Date</span><input type="date" value={date} min={todayKey()} onChange={(event) => setDate(event.target.value)} /></label></div>{localError && <p className="inline-error">{localError}</p>}{loading ? <div className="slots-loading"><span className="spinner" /> Checking times…</div> : slots.filter((slot) => slot.available).length ? <div className="time-slots">{slots.filter((slot) => slot.available).map((slot) => <button type="button" className={selectedTime === slot.time ? "time-slot time-slot-selected" : "time-slot"} key={slot.time} onClick={() => setSelectedSlot({ key: requestKey, time: slot.time })}>{new Date(`2000-01-01T${slot.time}:00`).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</button>)}</div> : <p className="no-slots">{localError ? "Availability could not be loaded." : "No open times for this day. Try another date or join the walk-in queue."}</p>}<label className="form-field reason-field"><span>Reason for visit <small>(optional)</small></span><input value={reason} maxLength={300} onChange={(event) => setReason(event.target.value)} placeholder="What would you like help with?" /></label><button className="button button-primary button-full" disabled={!selectedTime || busy} onClick={() => void onBook(doctorId, date, selectedTime, reason)}>{busy ? "Booking…" : "Book this appointment"} <Icon name="arrow" size={16} /></button><div className="booking-or"><span />or<span /></div><button className="button button-outline button-full" disabled={busy || !user} onClick={() => onQueue(doctorId)}><Icon name="clock" size={17} /> Join today’s walk-in queue</button>{!user && <p className="login-prompt">Sign in is required to book or join the queue.</p>}</div>}</Modal>;
 }
