@@ -10,12 +10,12 @@
   width: 100%;
   max-width: 800px;
   margin-inline: auto;
-  padding: 48px 24px;
+  padding: 48px 32px;
   box-sizing: border-box;
 }
 
 .cr-header {
-  margin-bottom: 28px;
+  margin-bottom: 24px;
 }
 
 .cr-back-link {
@@ -516,9 +516,15 @@
   background: var(--color-surface-subtle, #f1f5f9);
 }
 
+@media (max-width: 1024px) {
+  .cr-container {
+    padding: 32px 24px;
+  }
+}
+
 @media (max-width: 767px) {
   .cr-container {
-    padding: 32px 16px;
+    padding: 24px 16px;
     overflow-x: hidden;
   }
 
@@ -532,7 +538,7 @@
   }
 
   .cr-card {
-    padding: 24px;
+    padding: 16px;
   }
 
   .cr-form-grid {

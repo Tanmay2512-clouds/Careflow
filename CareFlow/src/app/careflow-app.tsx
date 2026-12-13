@@ -21,6 +21,7 @@ import {
 } from "@/lib/careflow-client";
 import { useCareFlow } from "@/components/careflow-provider";
 import { Icon, Modal, StatusPill } from "@/components/careflow-ui";
+import { HomeHero } from "@/components/home-hero";
 
 export default function CareFlowApp() {
   const router = useRouter();
@@ -106,102 +107,35 @@ export default function CareFlowApp() {
       {view === "discover" && (
         <>
           {/* Functional Hero Section with Clinic Search */}
-          <section className="hero-section">
-            <div className="hero-container">
-              <div className="hero-badge">
-                <span className="hero-badge-dot" />
-                <span>Healthcare, simplified.</span>
-              </div>
-              <h1 className="hero-title">Find the right care, without the wait.</h1>
-              <p className="hero-description">
-                Find clinics, check doctor availability, book appointments, and manage your visits in one place.
-              </p>
-
-              {/* Primary Clinic Search Bar — connects to dedicated /find-care page */}
-              <form
-                className="hero-search-form"
-                role="search"
-                aria-label="Clinic search"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  const params = new URLSearchParams();
-                  if (search.trim()) params.set("q", search.trim());
-                  if (city.trim()) params.set("location", city.trim());
-                  router.push(params.size ? `/find-care?${params}` : "/find-care");
-                }}
-              >
-                <div className="hero-search-fields">
-                  <label className="hero-search-field">
-                    <span className="search-field-icon"><Icon name="search" size={20} /></span>
-                    <input
-                      type="text"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      placeholder="Clinic name or specialty (e.g. Pediatrics)"
-                      aria-label="Search by clinic or specialty"
-                    />
-                  </label>
-                  <div className="hero-search-divider" aria-hidden="true" />
-                  <label className="hero-search-field hero-search-location">
-                    <span className="search-field-icon"><Icon name="pin" size={20} /></span>
-                    <input
-                      type="text"
-                      value={city}
-                      onChange={(event) => setCity(event.target.value)}
-                      placeholder="City or location (e.g. Mumbai)"
-                      aria-label="Search by city or location"
-                    />
-                  </label>
-                </div>
-
-                <div className="hero-search-actions">
-                  {(search.trim() || city.trim()) && (
-                    <button
-                      type="button"
-                      className="button button-outline hero-search-reset"
-                      onClick={() => {
-                        setSearch("");
-                        setCity("");
-                      }}
-                      aria-label="Clear search filters"
-                    >
-                      <Icon name="close" size={16} />
-                      <span>Clear</span>
-                    </button>
-                  )}
-                  <button type="submit" className="button button-primary hero-search-submit">
-                    <Icon name="search" size={18} />
-                    <span>Find Care</span>
-                  </button>
-                </div>
-              </form>
-
-              {/* Trust & Process Guidance */}
-              <div className="hero-trust-list" aria-label="CareFlow advantages">
-                <span className="hero-trust-item"><Icon name="check" size={14} /> Trusted local clinics</span>
-                <span className="hero-trust-sep" aria-hidden="true">·</span>
-                <span className="hero-trust-item"><Icon name="check" size={14} /> Verified doctor hours</span>
-                <span className="hero-trust-sep" aria-hidden="true">·</span>
-                <span className="hero-trust-item"><Icon name="check" size={14} /> Live digital queue status</span>
-              </div>
-            </div>
-          </section>
+          <HomeHero
+            search={search}
+            city={city}
+            onSearchChange={setSearch}
+            onCityChange={setCity}
+            onReset={() => {
+              setSearch("");
+              setCity("");
+            }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const params = new URLSearchParams();
+              if (search.trim()) params.set("q", search.trim());
+              if (city.trim()) params.set("location", city.trim());
+              router.push(params.size ? `/find-care?${params}` : "/find-care");
+            }}
+          />
 
           {/* Clinic Discovery & Search Results */}
           <section className="discovery-section" id="clinics" aria-labelledby="discovery-heading">
             <div className="section-container">
-              <div className="discovery-header">
-                <div>
-                  <h2 id="discovery-heading" className="section-title">Find a clinic</h2>
-                  <p className="section-subtitle">Explore clinics and check available appointments.</p>
-                </div>
-                <div className="discovery-count">
-                  {loadingClinics ? (
-                    <span>Finding clinics…</span>
-                  ) : (
-                    <span>{clinics.length} {clinics.length === 1 ? "clinic" : "clinics"} available</span>
-                  )}
-                </div>
+              <div className="section-header-center">
+                <div className="section-eyebrow">CLINIC DISCOVERY</div>
+                <h2 id="discovery-heading" className="section-title">
+                  Find the right clinic for you
+                </h2>
+                <p className="section-subtitle">
+                  Explore clinics, discover specialists, and check available appointments.
+                </p>
               </div>
 
               {loadingClinics ? (

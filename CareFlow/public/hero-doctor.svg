@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 330" fill="none">
+  <!-- Neck and face -->
+  <path d="M137 128h46v36c0 12-10 22-23 22s-23-10-23-22v-36Z" fill="#DFB492" />
+  <!-- Left & right ears -->
+  <ellipse cx="107" cy="92" rx="8" ry="11" fill="#D5A682" />
+  <ellipse cx="213" cy="92" rx="8" ry="11" fill="#D5A682" />
+  <!-- Head shape -->
+  <rect x="110" y="34" width="100" height="114" rx="50" fill="#DFB492" />
+  <!-- Hair silhouette -->
+  <path
+    d="M110 82c0-33 21-56 51-56 29 0 50 18 51 48 1 11-2 23-7 29-2-18-5-34-16-40-12-6-39-3-55-4-12 0-17 9-19 23h-5Z"
+    fill="#1E293B"
+  />
+  <!-- Scrub V-neck shirt -->
+  <path d="M114 166c16-9 32-13 46-13s30 4 46 13l18 164H96l18-164Z" fill="#0F766E" />
+  <path d="M134 156 160 198l26-42c-9-3-18-4-26-4s-17 1-26 4Z" fill="#136F67" />
+
+  <!-- White lab coat body -->
+  <path
+    d="M42 330c2-74 14-128 41-147 13-9 29-15 44-18l21 165H42Z"
+    fill="#FFFFFF"
+  />
+  <path
+    d="M278 330c-2-74-14-128-41-147-13-9-29-15-44-18l-21 165h106Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Coat collars / lapels -->
+  <path
+    d="M126 165 103 181l14 43 13 106h18l-22-165Z"
+    fill="#F8FAFC"
+    stroke="#E2E8F0"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M194 165 217 181l-14 43-13 106h-18l22-165Z"
+    fill="#F8FAFC"
+    stroke="#E2E8F0"
+    stroke-width="2"
+    stroke-linejoin="round"
+  />
+
+  <!-- Subtle sleeve seam accents -->
+  <path d="M84 252v78" stroke="#E2E8F0" stroke-width="2.5" stroke-linecap="round" />
+  <path d="M236 252v78" stroke="#E2E8F0" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- Stethoscope tubing -->
+  <path
+    d="M115 162c-16 20-21 48-11 70 8 18 22 25 32 25"
+    stroke="#334155"
+    stroke-width="7"
+    stroke-linecap="round"
+  />
+  <path
+    d="M205 162c15 20 18 52 5 77-9 17-24 27-44 27-10 0-20-3-26-8"
+    stroke="#334155"
+    stroke-width="7"
+    stroke-linecap="round"
+  />
+  <!-- Stethoscope chestpiece -->
+  <circle cx="136" cy="257" r="14" fill="#64748B" />
+  <circle cx="136" cy="257" r="7" fill="#475569" />
+  <!-- Stethoscope metallic ear-tip accent on right lapel -->
+  <path
+    d="M210 218c5 3 8 8 8 15"
+    stroke="#64748B"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+</svg>
