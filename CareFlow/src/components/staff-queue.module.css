@@ -56,7 +56,7 @@
   background: var(--color-surface, #ffffff);
   border: 1px solid var(--color-divider, #e2e8f0);
   border-radius: 12px;
-  padding: 20px;
+  padding: 24px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -93,8 +93,8 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: 18px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 .sq-filter-row {
@@ -211,7 +211,8 @@
     font-size: 28px;
   }
 
-  .sq-card {
+  .sq-card,
+  .sq-stat-card {
     padding: 16px;
   }
 

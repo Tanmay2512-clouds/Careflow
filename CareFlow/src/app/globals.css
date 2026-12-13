@@ -1329,11 +1329,11 @@ a:focus-visible {
   background: var(--color-surface);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-card);
-  padding: 32px 28px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--space-4);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
@@ -1368,7 +1368,7 @@ a:focus-visible {
   width: 100%;
   justify-content: space-between;
   margin-top: var(--space-2);
-  min-height: 46px;
+  min-height: 48px;
 }
 
 /* 5. How CareFlow Works Section */
@@ -1388,10 +1388,10 @@ a:focus-visible {
   background: var(--color-surface-subtle);
   border: 1px solid var(--color-divider);
   border-radius: var(--radius-card);
-  padding: 28px 24px;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .how-step-header {
@@ -3016,7 +3016,7 @@ a:focus-visible {
   }
 
   .option-card {
-    padding: var(--space-5) var(--page-pad-mobile);
+    padding: var(--page-pad-mobile);
   }
 
   .how-steps-grid {
@@ -3025,7 +3025,7 @@ a:focus-visible {
   }
 
   .how-step-card {
-    padding: var(--space-5) var(--page-pad-mobile);
+    padding: var(--page-pad-mobile);
   }
 
   .footer-primary {
@@ -3322,7 +3322,7 @@ a:focus-visible {
   flex: 1;
   width: 100%;
   background: var(--color-background);
-  padding: 40px 0 var(--space-16);
+  padding: var(--space-12) 0 var(--space-16);
 }
 
 .fc-container {
@@ -3879,6 +3879,10 @@ a:focus-visible {
 }
 
 @media (max-width: 1024px) {
+  .fc-page {
+    padding: var(--space-8) 0 var(--space-12);
+  }
+
   .fc-container {
     padding: 0 var(--page-pad-tablet);
   }

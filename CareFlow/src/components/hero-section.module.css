@@ -1,0 +1,546 @@
+.hero {
+  background: linear-gradient(180deg, #f3faf7 0%, #f1f9f5 100%);
+  border-bottom: 1px solid #e2efe9;
+  overflow: hidden;
+}
+
+.container {
+  max-width: var(--container-max, 1200px);
+  margin: 0 auto;
+  padding: 28px var(--page-pad-desktop, 32px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(380px, 0.94fr);
+  align-items: end;
+  gap: 24px;
+}
+
+/* Left content column */
+.content {
+  align-self: center;
+  padding-top: 12px;
+  padding-bottom: 52px;
+  min-width: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #dcf2e9;
+  color: var(--color-primary, #0f766e);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.title {
+  margin: 20px 0 16px;
+  font-size: clamp(2.25rem, 4.1vw, 3.35rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: var(--color-text-primary, #0f172a);
+}
+
+.titleAccent {
+  display: block;
+  color: var(--color-primary, #0f766e);
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 470px;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary, #475569);
+}
+
+/* Search bar matching reference card */
+.searchForm {
+  margin-top: 28px;
+  width: 100%;
+  max-width: 560px;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid #d5e2dd;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.07);
+  padding: 7px 7px 7px 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.searchFields {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+}
+
+.searchField {
+  display: flex;
+  align-items: center;
+  flex: 1.15;
+  min-width: 0;
+  height: 44px;
+}
+
+.searchFieldLocation {
+  flex: 0.85;
+  padding-left: 8px;
+}
+
+.searchField input {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--color-text-primary, #0f172a);
+  font-size: 15px;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.searchField input::placeholder {
+  color: var(--color-text-muted, #64748b);
+}
+
+.searchField input:focus-visible {
+  outline: none;
+}
+
+.searchForm:focus-within {
+  border-color: var(--color-primary, #0f766e);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12), 0 8px 24px -6px rgba(15, 23, 42, 0.07);
+}
+
+.searchDivider {
+  width: 1px;
+  height: 26px;
+  background: var(--color-divider, #e2e8f0);
+  flex-shrink: 0;
+}
+
+.searchActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.clearBtn {
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid var(--color-border, #cbd5e1);
+  background: var(--color-surface, #ffffff);
+  color: var(--color-text-secondary, #475569);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.clearBtn:hover {
+  background: var(--color-surface-subtle, #f1f5f9);
+}
+
+.submitBtn {
+  height: 46px;
+  min-width: 118px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-primary, #0f766e);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.submitBtn:hover {
+  background: var(--color-primary-hover, #115e59);
+}
+
+.clearBtn:focus-visible,
+.submitBtn:focus-visible {
+  outline: 2px solid var(--color-primary, #0f766e);
+  outline-offset: 2px;
+}
+
+.highlights {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-primary, #0f766e);
+}
+
+.highlightItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Right illustration + floating preview cards column */
+.visualWrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding-top: 4px;
+  min-height: 428px;
+}
+
+.archStage {
+  position: relative;
+  width: 396px;
+  max-width: 100%;
+  height: 424px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.mintArch {
+  position: relative;
+  width: 364px;
+  height: 416px;
+  border-radius: 182px 182px 0 0;
+  background: #cfece1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.doctorSvg {
+  width: 342px;
+  height: auto;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Floating UI Preview Cards */
+.floatCard {
+  position: absolute;
+  background: var(--color-surface, #ffffff);
+  border: 1px solid #e2ece8;
+  border-radius: 14px;
+  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.09);
+  padding: 15px 18px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.appointmentsCard {
+  top: 66px;
+  left: -58px;
+  width: 228px;
+}
+
+.appointmentsHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.appointmentsIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #e5f5ee;
+  color: var(--color-primary, #0f766e);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.appointmentsTitle {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--color-text-primary, #0f172a);
+}
+
+.appointmentsSub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-text-muted, #64748b);
+}
+
+.skeletonBar {
+  margin-top: 13px;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e5ecea;
+}
+
+.queueCard {
+  bottom: 24px;
+  right: -18px;
+  width: 232px;
+}
+
+.queueEyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-primary, #0f766e);
+}
+
+.queueToken {
+  margin: 4px 0 11px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary, #0f172a);
+}
+
+.queueTrack {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.queueFill {
+  display: block;
+  width: 72%;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary, #0f766e);
+}
+
+.queuePreviewLabel {
+  margin: 7px 0 0;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--color-text-muted, #64748b);
+}
+
+/* Laptop adjustment so left-overhanging floating card never feels tight */
+@media (max-width: 1180px) {
+  .archStage {
+    width: 368px;
+    height: 400px;
+  }
+
+  .mintArch {
+    width: 340px;
+    height: 392px;
+    border-radius: 170px 170px 0 0;
+  }
+
+  .doctorSvg {
+    width: 318px;
+  }
+
+  .appointmentsCard {
+    left: -34px;
+    width: 214px;
+  }
+
+  .queueCard {
+    right: -10px;
+    width: 218px;
+  }
+}
+
+/* Tablet breakpoint */
+@media (max-width: 1023px) {
+  .container {
+    grid-template-columns: 1fr;
+    padding: 32px var(--page-pad-tablet, 24px) 0;
+    gap: 16px;
+  }
+
+  .content {
+    padding-top: 0;
+    padding-bottom: 10px;
+    max-width: 640px;
+  }
+
+  .searchForm {
+    max-width: 100%;
+  }
+
+  .visualWrap {
+    min-height: 376px;
+    padding-top: 0;
+  }
+
+  .archStage {
+    width: 356px;
+    height: 376px;
+  }
+
+  .mintArch {
+    width: 320px;
+    height: 368px;
+    border-radius: 160px 160px 0 0;
+  }
+
+  .doctorSvg {
+    width: 300px;
+  }
+
+  .appointmentsCard {
+    top: 48px;
+    left: -32px;
+    width: 212px;
+  }
+
+  .queueCard {
+    bottom: 20px;
+    right: -20px;
+    width: 214px;
+  }
+}
+
+/* Mobile breakpoint — prioritizes search bar usability and zero overflow */
+@media (max-width: 639px) {
+  .container {
+    padding: 28px var(--page-pad-mobile, 16px) 0;
+    gap: 16px;
+  }
+
+  .content {
+    padding-bottom: 4px;
+  }
+
+  .title {
+    margin: 16px 0 12px;
+    font-size: 2.125rem;
+  }
+
+  .subtitle {
+    font-size: 1rem;
+  }
+
+  .searchForm {
+    margin-top: 22px;
+    padding: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .searchFields {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .searchField,
+  .searchFieldLocation {
+    flex: none;
+    height: 44px;
+    padding-left: 4px;
+  }
+
+  .searchDivider {
+    width: 100%;
+    height: 1px;
+    margin: 2px 0;
+  }
+
+  .searchActions {
+    width: 100%;
+  }
+
+  .submitBtn {
+    flex: 1;
+    height: 48px;
+  }
+
+  .clearBtn {
+    height: 48px;
+  }
+
+  .highlights {
+    margin-top: 16px;
+    gap: 12px 18px;
+    font-size: 13.5px;
+  }
+
+  .visualWrap {
+    min-height: 318px;
+  }
+
+  .archStage {
+    width: 100%;
+    max-width: 358px;
+    height: 318px;
+  }
+
+  .mintArch {
+    width: 264px;
+    height: 304px;
+    border-radius: 132px 132px 0 0;
+  }
+
+  .doctorSvg {
+    width: 248px;
+  }
+
+  .floatCard {
+    padding: 11px 13px;
+    border-radius: 12px;
+  }
+
+  .appointmentsCard {
+    top: 32px;
+    left: 0;
+    width: 178px;
+  }
+
+  .appointmentsIcon {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+  }
+
+  .appointmentsTitle {
+    font-size: 13px;
+  }
+
+  .appointmentsSub {
+    font-size: 11.5px;
+  }
+
+  .queueCard {
+    bottom: 16px;
+    right: 0;
+    width: 182px;
+  }
+
+  .queueEyebrow {
+    font-size: 11.5px;
+  }
+
+  .queueToken {
+    font-size: 18px;
+    margin: 3px 0 8px;
+  }
+}
