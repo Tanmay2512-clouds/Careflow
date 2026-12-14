@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { getUserInitials, User } from "@/lib/careflow-client";
-import { Icon, IconName } from "@/components/careflow-ui";
+import { BrandWordmark, Icon, IconName } from "@/components/careflow-ui";
 import { makeCssHelper } from "@/components/doctor-portal/doctor-types";
 import styles from "@/components/clinic-sidebar.module.css";
 
@@ -364,9 +364,7 @@ export function ClinicSidebar({
               <span className="brand-mark">
                 <Icon name="heart" size={18} />
               </span>
-              <span className={csCx("cs-brand-text")}>
-                careflow<span className="brand-period">.</span>
-              </span>
+              <BrandWordmark className={csCx("cs-brand-text")} />
             </Link>
 
             <button
@@ -442,9 +440,7 @@ export function ClinicSidebar({
                 <span className="brand-mark">
                   <Icon name="heart" size={18} />
                 </span>
-                <span>
-                  careflow<span className="brand-period">.</span>
-                </span>
+                <BrandWordmark />
               </Link>
               <button
                 ref={closeButtonRef}

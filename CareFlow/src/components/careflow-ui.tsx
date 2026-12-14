@@ -51,6 +51,15 @@ export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   );
 }
 
+export function BrandWordmark({ className }: { className?: string }) {
+  return (
+    <span className={className ? `brand-wordmark ${className}` : "brand-wordmark"}>
+      <span className="brand-wordmark-care">Care</span>
+      <span className="brand-wordmark-flow">Flow</span>
+    </span>
+  );
+}
+
 export function StatusPill({ status }: { status: string }) {
   const styles: Record<string, string> = {
     ACTIVE: "status-active",
