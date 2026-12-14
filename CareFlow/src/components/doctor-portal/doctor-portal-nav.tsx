@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { getUserInitials } from "@/lib/careflow-client";
-import { Icon } from "@/components/careflow-ui";
+import { BrandWordmark, Icon } from "@/components/careflow-ui";
 import {
   DoctorSessionProfile,
   DoctorWorkspaceTab,
@@ -52,9 +52,7 @@ export function DoctorPortalNav({
               <span className="brand-mark">
                 <Icon name="heart" size={19} />
               </span>
-              <span>
-                careflow<span className="brand-period">.</span>
-              </span>
+              <BrandWordmark />
             </button>
 
             <nav className={drnCx("drn-nav")} aria-label="Doctor navigation">

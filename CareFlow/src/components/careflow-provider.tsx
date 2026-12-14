@@ -25,7 +25,7 @@ import {
   User,
   View,
 } from "@/lib/careflow-client";
-import { Icon, Modal } from "@/components/careflow-ui";
+import { BrandWordmark, Icon, Modal } from "@/components/careflow-ui";
 import staffNavStyles from "@/components/staff-navigation.module.css";
 import navbarShellStyles from "@/components/navbar-shell.module.css";
 import siteFooterStyles from "@/components/site-footer.module.css";
@@ -658,7 +658,7 @@ export function CareFlowProvider({
                 }}
               >
                 <span className="brand-mark"><Icon name="heart" size={19} /></span>
-                <span>careflow<span className="brand-period">.</span></span>
+                <BrandWordmark />
               </Link>
 
               {authLoading && useStaffShell && (
@@ -1007,7 +1007,7 @@ export function CareFlowProvider({
                   }}
                 >
                   <span className="brand-mark"><Icon name="heart" size={18} /></span>
-                  <span>careflow<span className="brand-period">.</span></span>
+                  <BrandWordmark />
                 </Link>
                 <button
                   type="button"
@@ -1235,7 +1235,7 @@ export function CareFlowProvider({
               }}
             >
               <span className="brand-mark"><Icon name="heart" size={16} /></span>
-              <span>careflow<span className="brand-period">.</span></span>
+              <BrandWordmark />
             </Link>
 
             <div className={sfCx("sf-right")}>
